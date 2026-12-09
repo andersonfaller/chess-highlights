@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Move Heatmap</title>
+  <meta name="claude:search" content="A minimalist chessboard that scores every legal move with Stockfish running in the browser and paints a heatmap over the origin and destination squares: the better the move, the brighter the squares. Move pieces or paste a FEN; sliders set depth, hue, heat strength, contrast and board tone. Similar to an engine analysis board or move-quality overlay.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23161618'/%3E%3Crect x='2' y='2' width='6' height='6' rx='1' fill='%2331e0c0'/%3E%3Crect x='8' y='8' width='6' height='6' rx='1' fill='%2331e0c0' opacity='.45'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <main class="app">
+    <section class="stage">
+      <div class="evalbar" id="evalbar" title="Evaluation"><div class="evalbar-fill"></div></div>
+      <div class="board-col">
+        <div id="board"></div>
+        <div class="progress-row">
+          <div class="progress loading" id="progress"><div class="progress-fill"></div></div>
+          <span class="depth-now" id="depth-now"></span>
+        </div>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <header class="readout">
+        <span class="turn" id="turn" title="Side to move"></span>
+        <span class="eval" id="eval">&nbsp;</span>
+      </header>
+
+      <div class="fen-row">
+        <input id="fen" class="fen" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="FEN" aria-label="FEN">
+        <button class="icon-btn" id="copy" title="Copy FEN" aria-label="Copy FEN">
+          <svg viewBox="0 0 16 16" class="i-copy"><rect x="5.5" y="5.5" width="8.5" height="8.5" rx="1.8"/><path d="M10.5 5.5V3.8A1.8 1.8 0 0 0 8.7 2H3.8A1.8 1.8 0 0 0 2 3.8v4.9a1.8 1.8 0 0 0 1.8 1.8h1.7"/></svg>
+          <svg viewBox="0 0 16 16" class="i-ok"><path d="m3 8.5 3.2 3.2L13 4.8"/></svg>
+        </button>
+      </div>
+
+      <nav class="actions">
+        <button class="icon-btn" id="start" title="Start position" aria-label="Start position">
+          <svg viewBox="0 0 16 16"><path d="M3.5 3v10"/><path d="M12.5 3.6v8.8a.6.6 0 0 1-.93.5L6 8.5a.6.6 0 0 1 0-1l5.57-4.4a.6.6 0 0 1 .93.5Z"/></svg>
+        </button>
+        <button class="icon-btn" id="undo" title="Undo (←)" aria-label="Undo">
+          <svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg>
+        </button>
+        <button class="icon-btn" id="redo" title="Redo (→)" aria-label="Redo">
+          <svg viewBox="0 0 16 16"><path d="m6 3 5 5-5 5"/></svg>
+        </button>
+        <button class="icon-btn" id="flip" title="Flip board (F)" aria-label="Flip board">
+          <svg viewBox="0 0 16 16"><path d="M5 13.5V2.5M2.5 5 5 2.5 7.5 5M11 2.5v11M8.5 11l2.5 2.5 2.5-2.5"/></svg>
+        </button>
+      </nav>
+
+      <div class="controls">
+        <label class="ctl" title="Depth">
+          <svg viewBox="0 0 16 16"><path d="M8 2 2 5.2l6 3.2 6-3.2L8 2Z"/><path d="m2 8.2 6 3.2 6-3.2"/><path d="m2 11.2 6 3.2 6-3.2"/></svg>
+          <input type="range" id="depth" min="6" max="24" step="1">
+          <output id="depth-out"></output>
+        </label>
+        <label class="ctl" title="Hue">
+          <svg viewBox="0 0 16 16"><path d="M8 1.8s4.6 4.7 4.6 8.1a4.6 4.6 0 0 1-9.2 0C3.4 6.5 8 1.8 8 1.8Z"/></svg>
+          <input type="range" id="hue" class="hue" min="0" max="360" step="1">
+          <output id="hue-out"></output>
+        </label>
+        <label class="ctl" title="Heat">
+          <svg viewBox="0 0 16 16"><path d="M8 14.5c2.8 0 4.6-1.9 4.6-4.5 0-3.2-2.7-4.6-3.4-7.9C7.6 3.4 6.8 5.2 7.1 7c-.9-.4-1.6-1.3-1.7-2.4-1.2 1.4-2 3.2-2 5.4 0 2.6 1.8 4.5 4.6 4.5Z"/></svg>
+          <input type="range" id="heat" min="20" max="100" step="1">
+          <output id="heat-out"></output>
+        </label>
+        <label class="ctl" title="Contrast">
+          <svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M8 2a6 6 0 0 1 0 12Z" class="fill"/></svg>
+          <input type="range" id="contrast" min="0" max="100" step="1">
+          <output id="contrast-out"></output>
+        </label>
+        <label class="ctl" title="Board">
+          <svg viewBox="0 0 16 16"><rect x="2" y="2" width="12" height="12" rx="1.6"/><path d="M3.6 2H8v6H2V3.6A1.6 1.6 0 0 1 3.6 2Z" class="fill"/><path d="M8 8h6v4.4a1.6 1.6 0 0 1-1.6 1.6H8V8Z" class="fill"/></svg>
+          <input type="range" id="board-tone" min="0" max="100" step="1">
+          <output id="board-tone-out"></output>
+        </label>
+      </div>
+
+      <p class="note" id="note" hidden></p>
+    </aside>
+  </main>
+</body>
+</html>
